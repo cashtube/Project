@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSPRO - Simple Login Test</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+
+<body>
+    <div id="loginScreen" class="login-container">
+        <div class="login-box">
+            <div class="logo-section">
+                <div class="logo-icon">🔒</div>
+                <h1>CSPRO</h1>
+                <p class="tagline">Login Test Page</p>
+            </div>
+
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" value="admin" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" value="admin123" required>
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <span>Sign In</span>
+                </button>
+
+                <div id="loginError" class="error-message"></div>
+                <div id="loginSuccess"
+                    style="margin-top: 1rem; padding: 1rem; background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; border-radius: 8px; color: #10b981; display: none;">
+                    ✅ Login successful! Redirecting...
+                </div>
+            </form>
+
+            <div class="demo-credentials">
+                <p><strong>Pre-filled with admin credentials</strong></p>
+                <p>Just click "Sign In" to test</p>
+            </div>
+
+            <div id="debugInfo"
+                style="margin-top: 2rem; padding: 1rem; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 8px; font-size: 0.85rem; font-family: monospace; max-height: 300px; overflow-y: auto;">
+                <strong>Debug Log:</strong>
+                <div id="debugLog"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainApp" class="app-container" style="display: none;">
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo">
+                    <span class="logo-icon">🔒</span>
+                    <span class="logo-text">CSPRO</span>
+                </div>
+            </div>
+            <div class="header-center">
+                <h2 style="color: var(--text-primary);">✅ Login Successful!</h2>
+            </div>
+            <div class="header-right">
+                <div class="user-info">
+                    <span class="user-role" id="userRole"></span>
+                    <span class="user-name" id="userName"></span>
+                </div>
+                <button id="logoutBtn" class="btn-secondary">Logout</button>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <div class="view active">
+                <div class="view-header">
+                    <h2>Dashboard</h2>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-content">
+                            <div class="stat-value">Success!</div>
+                            <div class="stat-label">Login Working</div>
+                        </div>
+                    </div>
+                </div>
+                <div
+                    style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--border-radius); padding: 2rem; margin-top: 2rem;">
+                    <h3>🎉 Authentication is working!</h3>
+                    <p style="margin-top: 1rem; color: var(--text-secondary);">
+                        The login system is functioning correctly. You can now close this test page and use the main
+                        application at
+                        <a href="/" style="color: var(--primary-light);">http://localhost:5000</a>
+                    </p>
+                    <button onclick="window.location.href='/'" class="btn-primary" style="margin-top: 1rem;">
+                        Go to Main Application
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function debugLog(message, type = 'info') {
+            const log = document.getElementById('debugLog');
+            const time = new Date().toLocaleTimeString();
+            const color = type === 'error' ? '#ef4444' : type === 'success' ? '#10b981' : '#94a3b8';
+            log.innerHTML += `<div style="color: ${color}; margin: 0.25rem 0;">[${time}] ${message}</div>`;
+            console.log(message);
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('loginError');
+            const successDiv = document.getElementById('loginSuccess');
+
+            debugLog(`Starting login attempt for user: ${username}`);
+
+            try {
+                debugLog('Sending POST request to /api/login...');
+
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password }),
+                    credentials: 'include'
+                });
+
+                debugLog(`Response received with status: ${response.status}`);
+
+                const data = await response.json();
+                debugLog(`Response data: ${JSON.stringify(data)}`);
+
+                if (data.success) {
+                    debugLog(`✅ Login successful! Role: ${data.role}`, 'success');
+
+                    errorDiv.style.display = 'none';
+                    successDiv.style.display = 'block';
+
+                    // Update user info
+                    document.getElementById('userName').textContent = data.username;
+                    document.getElementById('userRole').textContent = data.role;
+
+                    // Show main app after 1 second
+                    setTimeout(() => {
+                        debugLog('Showing main application...', 'success');
+                        document.getElementById('loginScreen').style.display = 'none';
+                        document.getElementById('mainApp').style.display = 'flex';
+                    }, 1000);
+
+                } else {
+                    debugLog(`❌ Login failed: ${data.error}`, 'error');
+                    errorDiv.textContent = data.error || 'Login failed';
+                    errorDiv.style.display = 'block';
+                    successDiv.style.display = 'none';
+                }
+            } catch (error) {
+                debugLog(`❌ Error: ${error.message}`, 'error');
+                errorDiv.textContent = 'Connection error: ' + error.message;
+                errorDiv.style.display = 'block';
+                successDiv.style.display = 'none';
+            }
+        });
+
+        document.getElementById('logoutBtn')?.addEventListener('click', async function () {
+            debugLog('Logging out...');
+            try {
+                await fetch('/api/logout', {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                debugLog('Logged out successfully', 'success');
+                window.location.reload();
+            } catch (error) {
+                debugLog(`Logout error: ${error.message}`, 'error');
+            }
+        });
+
+        debugLog('Test page loaded. Form is ready.');
+        debugLog('Credentials are pre-filled. Click "Sign In" to test.');
+    </script>
+</body>
+
+</html>

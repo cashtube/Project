@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSPRO - Network Packet Analysis System</title>
+    <meta name="description" content="Professional packet capture and deep inspection tool with role-based access control">
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-box">
+            <div class="logo-section">
+                <div class="logo-icon">🔒</div>
+                <h1>CSPRO</h1>
+                <p class="tagline">Network Packet Analysis System</p>
+            </div>
+            
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required placeholder="Enter username">
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required placeholder="Enter password">
+                </div>
+                
+                <button type="submit" class="btn-primary">
+                    <span>Sign In</span>
+                    <span class="btn-arrow">→</span>
+                </button>
+                
+                <div id="loginError" class="error-message"></div>
+            </form>
+            
+            <div class="demo-credentials">
+                <p><strong>Demo Credentials:</strong></p>
+                <p>Admin: <code>admin</code> / <code>admin123</code></p>
+                <p>User: <code>user</code> / <code>user123</code></p>
+            </div>
+        </div>
+        
+        <div class="login-background">
+            <div class="network-animation"></div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="mainApp" class="app-container" style="display: none;">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo">
+                    <span class="logo-icon">🔒</span>
+                    <span class="logo-text">CSPRO</span>
+                </div>
+            </div>
+            
+            <div class="header-center">
+                <nav class="main-nav">
+                    <button class="nav-item active" data-view="dashboard">
+                        <span class="nav-icon">📊</span>
+                        <span>Dashboard</span>
+                    </button>
+                    <button class="nav-item" data-view="capture" id="captureNav">
+                        <span class="nav-icon">📡</span>
+                        <span>Live Capture</span>
+                    </button>
+                    <button class="nav-item" data-view="analysis">
+                        <span class="nav-icon">🔍</span>
+                        <span>Analysis</span>
+                    </button>
+                    <button class="nav-item" data-view="sessions">
+                        <span class="nav-icon">📁</span>
+                        <span>Sessions</span>
+                    </button>
+                </nav>
+            </div>
+            
+            <div class="header-right">
+                <div class="user-info">
+                    <span class="user-role" id="userRole"></span>
+                    <span class="user-name" id="userName"></span>
+                </div>
+                <button id="logoutBtn" class="btn-secondary">Logout</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="app-main">
+            <!-- Dashboard View -->
+            <div id="dashboardView" class="view active">
+                <div class="view-header">
+                    <h2>Dashboard Overview</h2>
+                    <button id="refreshDashboard" class="btn-icon" title="Refresh">🔄</button>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">📦</div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="totalPackets">0</div>
+                            <div class="stat-label">Total Packets</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">📂</div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="totalSessions">0</div>
+                            <div class="stat-label">Analysis Sessions</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">🔴</div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="activeCaptures">0</div>
+                            <div class="stat-label">Active Captures</div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">🌐</div>
+                        <div class="stat-content">
+                            <div class="stat-value" id="protocolCount">0</div>
+                            <div class="stat-label">Protocols Detected</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="dashboard-grid">
+                    <div class="dashboard-card">
+                        <h3>Protocol Distribution</h3>
+                        <canvas id="protocolChart"></canvas>
+                    </div>
+                    
+                    <div class="dashboard-card">
+                        <h3>Recent Activity</h3>
+                        <div id="recentActivity" class="activity-list"></div>
+                    </div>
+                </div>
+                
+                <div class="upload-section">
+                    <div class="upload-card">
+                        <div class="upload-icon">📤</div>
+                        <h3>Upload PCAP File</h3>
+                        <p>Drag and drop or click to select a PCAP file for analysis</p>
+                        <input type="file" id="pcapFileInput" accept=".pcap,.pcapng,.cap" style="display: none;">
+                        <button id="uploadBtn" class="btn-primary">Select File</button>
+                        <div id="uploadProgress" class="upload-progress" style="display: none;">
+                            <div class="progress-bar">
+                                <div class="progress-fill"></div>
+                            </div>
+                            <div class="progress-text">Analyzing...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Capture View (Admin Only) -->
+            <div id="captureView" class="view">
+                <div class="view-header">
+                    <h2>Live Packet Capture</h2>
+                    <div class="capture-status" id="captureStatus">
+                        <span class="status-dot"></span>
+                        <span>Ready</span>
+                    </div>
+                </div>
+                
+                <div class="capture-controls">
+                    <div class="control-group">
+                        <label for="interfaceSelect">Network Interface</label>
+                        <select id="interfaceSelect" class="form-select">
+                            <option value="">Loading interfaces...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="packetCount">Packet Count</label>
+                        <input type="number" id="packetCount" class="form-input" value="100" min="10" max="10000">
+                    </div>
+                    
+                    <div class="control-actions">
+                        <button id="startCaptureBtn" class="btn-success">
+                            <span>▶</span> Start Capture
+                        </button>
+                        <button id="stopCaptureBtn" class="btn-danger" style="display: none;">
+                            <span>⏹</span> Stop Capture
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="capture-info" id="captureInfo" style="display: none;">
+                    <div class="info-item">
+                        <span class="info-label">Session ID:</span>
+                        <span class="info-value" id="captureSessionId">-</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Packets Captured:</span>
+                        <span class="info-value" id="capturedPackets">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Interface:</span>
+                        <span class="info-value" id="captureInterface">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis View -->
+            <div id="analysisView" class="view">
+                <div class="view-header">
+                    <h2>Packet Analysis</h2>
+                    <div class="analysis-controls">
+                        <select id="sessionSelect" class="form-select">
+                            <option value="">Select a session...</option>
+                        </select>
+                        <button id="loadAnalysisBtn" class="btn-primary">Load Analysis</button>
+                    </div>
+                </div>
+                
+                <div id="analysisContent" class="analysis-content">
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <h3>No Analysis Loaded</h3>
+                        <p>Select a session from the dropdown above to view detailed packet analysis</p>
+                    </div>
+                </div>
+                
+                <div id="analysisResults" style="display: none;">
+                    <div class="analysis-tabs">
+                        <button class="tab-btn active" data-tab="overview">Overview</button>
+                        <button class="tab-btn" data-tab="packets">Packets</button>
+                        <button class="tab-btn" data-tab="conversations">Conversations</button>
+                        <button class="tab-btn" data-tab="statistics">Statistics</button>
+                    </div>
+                    
+                    <div class="tab-content">
+                        <div id="overviewTab" class="tab-pane active">
+                            <div class="overview-grid">
+                                <div class="overview-card">
+                                    <h4>Summary</h4>
+                                    <div id="summaryContent"></div>
+                                </div>
+                                <div class="overview-card">
+                                    <h4>Protocol Breakdown</h4>
+                                    <div id="protocolBreakdown"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="packetsTab" class="tab-pane">
+                            <div class="packet-table-container">
+                                <table class="packet-table">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Time</th>
+                                            <th>Source</th>
+                                            <th>Destination</th>
+                                            <th>Protocol</th>
+                                            <th>Length</th>
+                                            <th>Info</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="packetTableBody"></tbody>
+                                </table>
+                            </div>
+                            
+                            <div id="packetDetails" class="packet-details" style="display: none;">
+                                <div class="details-header">
+                                    <h4>Packet Details</h4>
+                                    <button class="btn-close" onclick="closePacketDetails()">×</button>
+                                </div>
+                                <div class="details-content">
+                                    <div id="packetInfo"></div>
+                                    <div class="hex-dump-container">
+                                        <h5>Hex Dump</h5>
+                                        <pre id="hexDump"></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="conversationsTab" class="tab-pane">
+                            <div id="conversationsContent"></div>
+                        </div>
+                        
+                        <div id="statisticsTab" class="tab-pane">
+                            <div class="stats-section">
+                                <h4>Top Source IPs</h4>
+                                <div id="topSources"></div>
+                            </div>
+                            <div class="stats-section">
+                                <h4>Top Destination IPs</h4>
+                                <div id="topDestinations"></div>
+                            </div>
+                            <div class="stats-section">
+                                <h4>Top Ports</h4>
+                                <div id="topPorts"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sessions View -->
+            <div id="sessionsView" class="view">
+                <div class="view-header">
+                    <h2>Analysis Sessions</h2>
+                    <button id="refreshSessions" class="btn-icon" title="Refresh">🔄</button>
+                </div>
+                
+                <div class="sessions-grid" id="sessionsGrid">
+                    <div class="empty-state">
+                        <div class="empty-icon">📁</div>
+                        <h3>No Sessions Available</h3>
+                        <p>Upload a PCAP file or start a live capture to create a session</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

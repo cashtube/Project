@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>CSPRO Login Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #0f172a;
+            color: #f1f5f9;
+        }
+
+        .test-section {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #4f46e5;
+        }
+
+        #output {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .success {
+            color: #10b981;
+        }
+
+        .error {
+            color: #ef4444;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🔒 CSPRO Login Test</h1>
+
+    <div class="test-section">
+        <h2>Test Login</h2>
+        <button onclick="testLogin('admin', 'admin123')">Test Admin Login</button>
+        <button onclick="testLogin('user', 'user123')">Test User Login</button>
+        <button onclick="testLogin('wrong', 'wrong')">Test Wrong Credentials</button>
+    </div>
+
+    <div class="test-section">
+        <h2>Test API Endpoints</h2>
+        <button onclick="testCurrentUser()">Check Current User</button>
+        <button onclick="testDashboard()">Test Dashboard Stats</button>
+        <button onclick="testLogout()">Test Logout</button>
+    </div>
+
+    <div id="output"></div>
+
+    <script>
+        function log(message, type = 'info') {
+            const output = document.getElementById('output');
+            const time = new Date().toLocaleTimeString();
+            const className = type === 'success' ? 'success' : type === 'error' ? 'error' : '';
+            output.innerHTML += `<div class="${className}">[${time}] ${message}</div>`;
+            output.scrollTop = output.scrollHeight;
+        }
+
+        async function testLogin(username, password) {
+            log(`Testing login with username: ${username}`);
+
+            try {
+                const response = await fetch('http://localhost:5000/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password }),
+                    credentials: 'include'
+                });
+
+                log(`Response status: ${response.status}`);
+                const data = await response.json();
+                log(`Response: ${JSON.stringify(data, null, 2)}`);
+
+                if (data.success) {
+                    log(`✅ Login successful! Role: ${data.role}`, 'success');
+                } else {
+                    log(`❌ Login failed: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCurrentUser() {
+            log('Testing current user endpoint...');
+
+            try {
+                const response = await fetch('http://localhost:5000/api/current-user', {
+                    credentials: 'include'
+                });
+
+                log(`Response status: ${response.status}`);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ Current user: ${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    log(`❌ Not authenticated`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testDashboard() {
+            log('Testing dashboard stats...');
+
+            try {
+                const response = await fetch('http://localhost:5000/api/dashboard/stats', {
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`✅ Dashboard stats: ${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    log(`❌ Failed to get stats (status: ${response.status})`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testLogout() {
+            log('Testing logout...');
+
+            try {
+                const response = await fetch('http://localhost:5000/api/logout', {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    log(`✅ Logged out successfully`, 'success');
+                } else {
+                    log(`❌ Logout failed`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        log('Test page loaded. Click buttons to test API endpoints.');
+    </script>
+</body>
+
+</html>
