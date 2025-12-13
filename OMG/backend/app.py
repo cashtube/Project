@@ -185,6 +185,8 @@ def get_current_user():
 # ROUTES - PCAP Analysis
 # ============================================
 
+from packet_analyzer_streaming import StreamingPacketAnalyzer
+
 @app.route('/api/upload-pcap', methods=['POST'])
 @login_required
 def upload_pcap():
@@ -202,27 +204,24 @@ def upload_pcap():
     
     try:
         # Save file
-        filename = f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{file.filename}"
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        filename = f"{timestamp}_{file.filename}"
         filepath = os.path.join(UPLOAD_FOLDER, filename)
         file.save(filepath)
         
-        # Analyze packet
-        analyzer = PacketAnalyzer(filepath)
-        results = analyzer.analyze()
-        
-        # Generate session ID
+        # Generate session ID first
         session_id = hashlib.md5(filename.encode()).hexdigest()
         
-        # Save to storage
+        # Analyze packet streaming way
         if USE_DATABASE:
-            db.save_session(
-                session_id=session_id,
-                filename=filename,
-                filepath=filepath,
-                analysis_data=results,
-                user_id=current_user.id
-            )
+            analyzer = StreamingPacketAnalyzer(filepath)
+            # This saves directly to DB in batches
+            results = analyzer.analyze_and_save(db, session_id, current_user.id, filename)
         else:
+            # Fallback for no DB (less capable)
+            from packet_analyzer import PacketAnalyzer
+            analyzer = PacketAnalyzer(filepath)
+            results = analyzer.analyze()
             analysis_results[session_id] = {
                 'filename': filename,
                 'filepath': filepath,
@@ -254,6 +253,20 @@ def get_analysis(session_id):
         if session_id not in analysis_results:
             return jsonify({'error': 'Session not found'}), 404
         return jsonify(analysis_results[session_id]['results'])
+
+@app.route('/api/analysis/<session_id>/packets', methods=['GET'])
+@login_required
+def get_session_packets(session_id):
+    """Get paginated packets for a session"""
+    page = int(request.args.get('page', 1))
+    limit = int(request.args.get('limit', 50))
+    protocol = request.args.get('protocol')
+    
+    if USE_DATABASE:
+        data = db.get_session_packets(session_id, page, limit, protocol)
+        return jsonify(data)
+    else:
+        return jsonify({'error': 'Pagination requires database usage'}), 400
 
 @app.route('/api/sessions', methods=['GET'])
 @login_required

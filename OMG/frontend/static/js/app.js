@@ -237,7 +237,15 @@ class CSPROApp {
                 credentials: 'include'
             });
 
-            const data = await response.json();
+            const contentType = response.headers.get("content-type");
+            let data;
+            if (contentType && contentType.indexOf("application/json") !== -1) {
+                data = await response.json();
+            } else {
+                const text = await response.text();
+                console.error("Non-JSON response:", text);
+                throw new Error("Server returned an invalid response (not JSON). Check console for details.");
+            }
 
             if (data.success) {
                 this.showNotification('✅ File uploaded and analyzed successfully!', 'success');
